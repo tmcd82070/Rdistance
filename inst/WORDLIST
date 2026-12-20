@@ -81,6 +81,7 @@ bgRed
 bgWhite
 bgYellow
 bySite
+cbind
 centerline
 codecov
 de
@@ -107,6 +108,7 @@ http
 huber
 ies
 individualsSeen
+integrateNumeric
 jstor
 linux
 lm
@@ -115,6 +117,7 @@ makeLines
 matplot
 maxCores
 maximizations
+maximizer
 mcdonalddatasciences
 nEvalPts
 nPoints
