@@ -114,18 +114,43 @@ bootstrap <- function(
   }
   
   # --- Apply estimation to each ID group ----
-  B <- bsData |> 
-    dplyr::summarise(
-      oneBsIter(  object = object
-                , area = area
-                , propUnitSurveyed = propUnitSurveyed
-                , pb = pb
-                , plot.bs = plot.bs
-                , plotCovValues = plotCovValues
-                , warn = FALSE
-                , asymptoticSE = FALSE
+  if (object$convergence == 0){
+    B <- bsData |> 
+      dplyr::summarise(
+        oneBsIter(  object = object
+                  , area = area
+                  , propUnitSurveyed = propUnitSurveyed
+                  , pb = pb
+                  , plot.bs = plot.bs
+                  , plotCovValues = plotCovValues
+                  , warn = FALSE
+                  , asymptoticSE = FALSE
+        )
       )
+  } else {
+    # if we are here, the original model did not converge
+    # No SE estimates here is safest result.
+    warning(paste("Original model did not converge. No bootstrap resampling occurred. "))
+    Coefs <- data.frame(matrix(stats::coef(object), nrow = 1))
+    names(Coefs) <- names(stats::coef(object))
+    NAUnit <- setUnits(NA_real_, object$outputUnits)
+    NAOverOne <- 1 / NAUnit^2  # to get 1/m^2 units
+    eff <- Rdistance::effort(object) 
+    totSurveyedUnits <- sum(eff, na.rm = TRUE) # na.rm CRITICAL here: remove transects with NA length
+    B <- tibble::tibble(
+      Coefs
+      , density = NAOverOne
+      , abundance = NA_real_
+      , nGroups = NA_real_
+      , nSeen = NA_real_
+      , avgGroupSize = NA_real_
+      , area = area
+      , surveyedUnits = totSurveyedUnits
+      , propUnitSurveyed = propUnitSurveyed
+      , w = object$w.hi - object$w.lo
+      , avgEffDistance = NAUnit
     )
+  }
   
   if( parallel ){
     B <- B |> 

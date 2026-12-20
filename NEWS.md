@@ -1,3 +1,16 @@
+Changes in version 4.5.1 (2026-12-20)
+==============
+
+- **Bug fix** - Fixed error in bootstrap routine when the original model does not 
+converge.  When bootstrapping was called for on a non-convergent model a 
+"both operands of the expression should be 'units' objects" error occurred. 
+Fixed by avoiding calling bootstrap routine when the model does not converge. 
+This fix addressed issue #119. 
+- **Bug fix** - Examples in integrateNumeric.R started throwing errors upon
+update of the units package. Modified the example file in integrateNumeric 
+to avoid call of units::cbind.units. 
+
+
 Changes in version 4.5.0 (2026-09-17)
 ==============
 

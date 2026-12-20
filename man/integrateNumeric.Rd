@@ -136,16 +136,12 @@ internally by \code{\link[=nLL]{nLL()}} and \code{\link[=effectiveDistance]{effe
 
 # A halfnorm distance function 
 fit <- dfuncEstim(sparrowDf, dist~1, likelihood = "halfnorm")
+sigma <- exp(fit$par)
 
-exact <- integrateHalfnormLines(fit)[1,] # exact area
-apprx <- integrateNumeric(fit)[1]  # Numeric approx
 pd <- options(digits = 20)
-cbind(exact, apprx)
-absDiff <- abs(apprx - exact) 
-absDiff
+integrateHalfnormLines(fit)[1,] # exact area
+(pnorm(units::drop_units(fit$w.hi), 0, sigma)-0.5)/dnorm(0,0,sigma) # same
+integrateNumeric(fit)[1]        # Numeric approx
 options(pd)
-
-# halfnorm approx good to this number of digits
-round(log10(absDiff),1)  
 
 }

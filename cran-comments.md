@@ -1,22 +1,18 @@
 # Submission comments
 
-This submission (v4.5.0) contains substantial updates to two branches of the 
-code.  (1) This version updates the optimizer for non-smooth distance functions.
-I have changed the default method for optimization from nlminb to OSCARS for 
-non-smooth distance functions. OSCARS is better but slower and execution time 
-estimates have been added to the command line interface. (2) This version add
-routines that make it possible to compute the spacing of line transects given
-a study area polygon and constraints such as total kilometers. 
-
-Added dependency on 'sf' and 'OSCARS'. 
+This submission (v4.5.1) contains two critical bug fixes. One bug involved 
+an error when the fitted model did not converge and bootstrap samples were 
+called for. The second involved the examples in integrateNumeric failing 
+when cbind.units was called. This fix addresses the issue in the current
+check_results_Rdistance.html
 
 # Current submission
 
-* 4.5.0
+* 4.5.1
 
 # Prior submission
 
-* 4.4.3   
+* 4.5.0   
 
 # Local Check
 
@@ -34,8 +30,9 @@ No ERRORs or WARNINGS with current R version on Linux, MACOS, and Windows.
 
 # Spelling
 
-All words identified by spelling::spell_check() are R code (in documentation)
-or names. I do not consider any of the list to be miss-spellings.
+All words identified by spelling::spell_check_package() are R code 
+(in documentation) or names. I do not consider any of the list to 
+be miss-spellings.
 
 
 # Downstream dependencies

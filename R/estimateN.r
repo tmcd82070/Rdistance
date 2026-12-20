@@ -111,9 +111,12 @@ estimateN <- function(object
     
   } else {
     # if we are here, object did not converge
-    dens <- NA
-    nhat.df <- NA
-    phat <- NA
+    NAUnit <- setUnits(NA_real_, object$outputUnits)
+    NAOverOneSq <- 1 / NAUnit^2  # to get 1/m^2 units
+
+    dens <- NAOverOneSq
+    nhat.df <- NA_real_
+    phat <- NA_real_
   }
 
   Coefs <- data.frame(matrix(stats::coef(object), nrow = 1))
