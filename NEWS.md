@@ -1,6 +1,4 @@
-# Rdistance 4.5.2
-
-Changes in version 4.5.1 (2026-12-20)
+Changes in version 4.5.3 (2026-12-20)
 ==============
 
 - **Bug fix** - Fixed error in bootstrap routine when the original model does not 
