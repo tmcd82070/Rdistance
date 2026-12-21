@@ -37,6 +37,11 @@ bootstrap <- function(
                     , cores
                     ){
   
+  if( object$convergence != 0 ){
+    # No sense setting up a cluster for non-convergent model
+    parallel <- FALSE
+  }
+  
   if( parallel ){
     showProgress <- FALSE # no output in parallel mode.
     plot.bs <- FALSE
@@ -129,8 +134,9 @@ bootstrap <- function(
       )
   } else {
     # if we are here, the original model did not converge
-    # No SE estimates here is safest result.
-    warning(paste("Original model did not converge. No bootstrap resampling occurred. "))
+    # Not reporting SE estimates is safest result, even though some bootstraps
+    # might converge if we ran them.
+    warning("Original model did not converge. No bootstraping occurred. ")
     Coefs <- data.frame(matrix(stats::coef(object), nrow = 1))
     names(Coefs) <- names(stats::coef(object))
     NAUnit <- setUnits(NA_real_, object$outputUnits)
@@ -138,7 +144,8 @@ bootstrap <- function(
     eff <- Rdistance::effort(object) 
     totSurveyedUnits <- sum(eff, na.rm = TRUE) # na.rm CRITICAL here: remove transects with NA length
     B <- tibble::tibble(
-      Coefs
+      id = "Bootstrap_NotRun"
+      , Coefs
       , density = NAOverOne
       , abundance = NA_real_
       , nGroups = NA_real_
