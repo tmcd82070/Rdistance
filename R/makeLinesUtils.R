@@ -300,8 +300,9 @@ makeLinesRectGen <- function(poly, angleDeg, spacingM, offsetM, minLenM) {
 
   empty <- list(legs = sf::st_sfc(crs = sf::st_crs(poly)),
                 lineId = integer(0), sortDir = nVec)
+  # The first line can start beyond a small polygon's bounding circle.
+  if (offsetM > 2 * rmax) return(empty)
   ps <- seq(offsetM - rmax, rmax, by = spacingM)
-  if (length(ps) < 1) return(empty)
 
   segs <- lapply(ps, function(pp) {
     cx <- xmid + pp * nVec[1]
