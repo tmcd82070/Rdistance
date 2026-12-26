@@ -195,12 +195,19 @@ makeLines <- function(sPoly,
                       R = 1,
                       minSolidity = 0.75,
                       plot = FALSE) {
+  type <- match.arg(type)
+  makeLinesAtSpacing(sPoly, type, angle, spacing, baseline, combine, R,
+                     minSolidity, plot, minLength = units::set_units(100, "m"))
+}
 
+# drawTransects() supplies its own minimum for rectangular transects.
+makeLinesAtSpacing <- function(sPoly, type, angle, spacing, baseline, combine, R,
+                               minSolidity, plot, minLength) {
   if (!requireNamespace("sf", quietly = TRUE)) {
     stop("Package 'sf' is required. Please install it with install.packages('sf').")
   }
-  type <- match.arg(type)
   makeLinesRequireLength(spacing, "spacing")
+  makeLinesRequireLength(minLength, "minLength")
   makeLinesRequireDegrees(angle, "angle")
   R <- as.integer(R)
   if (is.na(R) || R < 1L) stop("'R' must be a positive integer.")
@@ -218,7 +225,7 @@ makeLines <- function(sPoly,
   }
 
   sM      <- makeLinesAsMeters(spacing)
-  minLenM <- makeLinesAsMeters(units::set_units(100, "m"))
+  minLenM <- makeLinesAsMeters(minLength)
   angle   <- makeLinesAsDegrees(angle)
   uStr    <- units::deparse_unit(spacing)
   toOut   <- function(xm) units::set_units(units::set_units(xm, "m"),

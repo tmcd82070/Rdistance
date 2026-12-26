@@ -128,9 +128,8 @@ drawTransects <- function(sPoly,
     makeLinesRequireLength(spacing, "spacing")
   }
 
-  out <- makeLines(sPoly, type = type, angle = angle, spacing = spacing,
-                   baseline = baseline, combine = combine, R = R,
-                   minSolidity = minSolidity, plot = plot)
+  out <- makeLinesAtSpacing(sPoly, type, angle, spacing, baseline, combine, R,
+                            minSolidity, plot, minLength)
 
   # Record the target length in the summary (in the output length units). The
   # realized on-effort/total lengths vary by replicate and are left for the user
