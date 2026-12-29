@@ -283,7 +283,7 @@ makeLinesExtendLine <- function(line, ext) {
 # ---- rectangular transects -------------------------------------------------
 
 # Generate the family of equally spaced parallel lines at 'angleDeg', offset by
-# 'offsetM' meters, clipped to the polygon and pruned of pieces shorter than
+# 'offsetM' meters, clipped to the polygon and pruned to pieces longer than
 # 'minLenM'. A concave polygon can split one line into several pieces; each
 # piece is tagged (lineId) with the source line so the assembler can regroup
 # them into one transect. Returns list(legs = sfc of clipped LINESTRINGs,
@@ -300,7 +300,7 @@ makeLinesRectGen <- function(poly, angleDeg, spacingM, offsetM, minLenM) {
 
   empty <- list(legs = sf::st_sfc(crs = sf::st_crs(poly)),
                 lineId = integer(0), sortDir = nVec)
-  # The first line can start beyond a small polygon's bounding circle.
+  # The first line can start beyond a small polygon's bounding box.
   if (offsetM > 2 * rmax) return(empty)
   ps <- seq(offsetM - rmax, rmax, by = spacingM)
 
@@ -412,24 +412,25 @@ makeLinesAssemble <- function(legs, lineId, nVec) {
 
 # ---- zigzag transects ------------------------------------------------------
 #
-# Port of RUtilities::zigZagRoute(). Stations are spaced regularly along the
+# Stations are evenly spaced along the
 # baseline with a random start. At each station a cross segment perpendicular
-# to the baseline is cut across the polygon; the zigzag then connects the ends
-# of successive cross segments, alternating sides.
+# to the baseline is constructed that spans the polygon; the zigzag then 
+# connects the intersection 
+# of successive cross segments and the polygon boundary, alternating sides.
 #
-# 'spacingM' is the distance between the points where adjacent legs cross the
-# baseline, which equals the station spacing: leg i crosses the baseline
+# 'spacingM' is the distance between adjacent stations along the
+# baseline: leg i crosses the baseline
 # between stations i and i+1, so consecutive crossings are one station apart.
 # (RUtilities::zigZagRoute() instead takes the length of a complete zig-zag
 # cycle, which is twice this; leg-to-leg is the more intuitive measure and is
-# what makeLines() and findSpacing() expose.)
+# what makeLines() and findSpacing() take.)
 
-# Stations along the baseline, spacingM apart. 'phase' in [0, 1) is the
+# zigzatStations construncts stations along the baseline, spacingM apart. 
+# 'phase' in [0, 1) is the
 # fractional offset of the first station, i.e. the random start; passing a fixed
 # value makes the layout reproducible, which findSpacing() relies on. Returns a
-# two-column matrix. This is sf::st_line_sample() done by hand: it is called
-# once per candidate spacing inside the findSpacing() search, where the sf
-# overhead dominates the arithmetic.
+# two-column matrix which mimics sf::st_line_sample(); called
+# once per candidate spacing inside the findSpacing() search
 zigzagStations <- function(baseline, spacingM, phase, nMax = 2000L) {
   cc  <- sf::st_coordinates(baseline)[, c("X", "Y"), drop = FALSE]
   d   <- c(0, cumsum(sqrt(rowSums(diff(cc)^2))))
@@ -444,9 +445,9 @@ zigzagStations <- function(baseline, spacingM, phase, nMax = 2000L) {
 }
 
 # Cross sections of the polygon at each station, perpendicular to the baseline.
-# Stations outside the polygon simply contribute nothing. When a cross section
+# Stations outside the polygon contribute nothing. When a cross section
 # leaves and re-enters a concave polygon it is resolved to its full extent, the
-# two extreme crossings, matching multiResolve = "extent" in RUtilities. Returns
+# two extreme crossings. Returns
 # list(pid = station index kept, pos = far-side ends, neg = near-side ends), or
 # NULL when fewer than two stations cross the polygon.
 zigzagCrossSegments <- function(poly, crd, span, minWidth = 6) {
@@ -516,9 +517,11 @@ zigzagCrossSegments <- function(poly, crd, span, minWidth = 6) {
        neg = cc[iMin[keep], c("X", "Y"), drop = FALSE])
 }
 
-# A zig-zag route through one polygon: an 'sfc' LINESTRING connecting the ends
-# of successive cross segments, alternating sides of the baseline. 'spacingM' is
-# the baseline distance between adjacent legs. 'startSide' picks which side the
+# A zig-zag route through one polygon: Returns an 'sfc' LINESTRING connecting 
+# the ends of successive cross segments, alternating sides of the baseline. 
+# 'spacingM' is
+# distance along the baseline between adjacent stations. 
+# 'startSide' determines which side the
 # route starts on. The route is returned unclipped, so it is one continuous
 # flight line; the caller measures how much of it lies inside the polygon (see
 # makeLinesOnEffort) and clips it when the legs are returned separately (see

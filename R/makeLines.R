@@ -7,6 +7,8 @@
 #' polygon. This routine does the placement only; [findSpacing()] computes a
 #' spacing that yields a target survey length, and [drawTransects()] chains
 #' the two. Optionally, `R` independent random replicates can be returned.
+#' 
+#' @inheritParams findSpacing
 #'
 #' @param sPoly An `sf` or `sfc` object containing the polygon(s) 
 #' (`MULTIPOLYGON` or `POLYGON` geometries) within which
@@ -89,34 +91,47 @@
 #' @details
 #' The returned transects distinguish *on-effort* length (the parts of the
 #' lines inside the polygon) from *total* length (on-effort plus off-effort
-#' transit). For `"rectangular"` transects the total includes the transit legs
+#' transit). For `"rectangular"` transects, total transect length (column 
+#' `totalLength` in returned object) includes the transit legs
 #' joining successive parallel legs. A `"zigzag"` route has no connectors because
 #' legs meet at pivot points on the polygon boundary.  But, `"zigzag"` 
 #' total length may not equal on-effort length because some legs may cross 
 #' a polygon concavity that clips out the out-of-polygon segments.  
 #'
-#' When `combine = TRUE` the returned geometry is the route as flown, 
-#' unclipped, so that it
-#' stays connected.  Across a concave polygon it can leave the polygon, and those
-#' excursions are counted as off-effort transit. With `combine = FALSE` each leg
-#' is clipped to the polygon, so nothing is drawn outside the polygon and the returned
-#' geometry is the surveyed line only. Summing the length of the returned
-#' geometry therefore gives the total length when `combine = TRUE` and the
-#' on-effort length when `combine = FALSE`. Both `onEffortLength` and
+#' When `combine = TRUE` the returned geometry is the connected route as flown, 
+#' unclipped.  When the polygon contains concavities or holes, the total route 
+#' can leave the polygon, and those
+#' excursions are counted as off-effort. With `combine = FALSE` each leg
+#' is clipped to the polygon, so no transect falls outside the polygon 
+#' and the returned
+#' geometry contains the on-effort lines only. Summing the length of the 
+#' returned
+#' geometries gives total length (on-effort plus off-effort) 
+#' when `combine = TRUE` and on-effort length when `combine = FALSE`. 
+#' `onEffortLength` and
 #' `totalLength` attributes are reported for both `combine` options.
 #'
 #' When `type = "zigzag"` and no `baseline` is supplied, the baseline is
 #' estimated in three steps. First the polygon's centerline is constructed by
-#' connecting the midpoints of cross sections along the polygon's principal 
-#' axis. Those midpoints wander with bends in the polygon boundaries.  Second,
+#' connecting midpoints of cross sections along the polygon's principal 
+#' axis. Those midpoints vary with bends in the polygon boundaries (i.e., 
+#' do not form a straight line).  Second,
 #' the centerline is straightened by regressing its Y coordinates on its X
 #' coordinates and keeping only the slope of that regression. Third, the
-#' resulting direction is translated to pass through the polygon's centroid
-#' (even when the centroid falls outside the polygon) and drawn well past the
-#' polygon's bounding box in both directions. The baseline is therefore always
-#' straight. Strongly bent (i.e., highly concave) polygons are better 
+#' resulting direction is translated to the polygon's centroid
+#' (even when the centroid falls outside the polygon) and extended well past the
+#' polygon's bounding box in both directions.  Strongly bent 
+#' (i.e., highly concave) polygons are better 
 #' handled by splitting them with
-#' [convexPartition()] (see `minSolidity`).
+#' [convexPartition()] (see `minSolidity`) or by providing a custom baseline.
+#' 
+#' A warning is thrown when a polygon does not contain a realized transect.
+#' This can happen when multiple polygons are involved and one is small or 
+#' thin relative to the baseline direction. In these cases, the 
+#' transect sequence with a particular random start simply misses 
+#' the polygon. 
+#' 
+#' Polygon holes are respected and considered off-effort.   
 #'
 #' @return An `sf` data frame of transect lines (geometries are
 #' either `LINESTRING` or `MULTILINESTRING`; a leg that clipping broke into
@@ -190,6 +205,7 @@ makeLines <- function(sPoly,
                       type = c("rectangular", "zigzag"),
                       angle = units::set_units(0, "degrees"),
                       spacing,
+                      minLength = units::set_units(0, "m"),
                       baseline = NULL,
                       combine = TRUE,
                       R = 1,
@@ -197,7 +213,7 @@ makeLines <- function(sPoly,
                       plot = FALSE) {
   type <- match.arg(type)
   makeLinesAtSpacing(sPoly, type, angle, spacing, baseline, combine, R,
-                     minSolidity, plot, minLength = units::set_units(100, "m"))
+                     minSolidity, plot, minLength )
 }
 
 # drawTransects() supplies its own minimum for rectangular transects.
@@ -280,9 +296,11 @@ makeLinesAtSpacing <- function(sPoly, type, angle, spacing, baseline, combine, R
       } else {
         # The zigzag is one continuous flight line whose pivots sit on the
         # polygon boundary, so it has no connectors. Its on-effort length is the
-        # part of it inside the polygon, which is the whole route unless a
+        # entire transect inside the polygon, unless a
         # concavity pushes a leg outside.
-        route <- zigzagRoute(pp$poly, pp$baseUse, sM,
+        route <- zigzagRoute(pp$poly, 
+                             pp$baseUse, 
+                             sM,
                              phase     = stats::runif(1),
                              startSide = sample(c(TRUE, FALSE), 1))
         if (is.null(route)) {

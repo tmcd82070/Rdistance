@@ -12,7 +12,7 @@ findSpacing(
   baseline = NULL,
   combine = TRUE,
   target = c("total", "onEffort"),
-  minLength = units::set_units(100, "m"),
+  minLength = units::set_units(0, "m"),
   tolerance = 0.01,
   nfmax = 50,
   minSolidity = 0.75,
@@ -92,9 +92,9 @@ Use \code{"onEffort"} when \code{targetLength} comes from a survey-effort calcul
 such as \code{\link[=calcLineLength]{calcLineLength()}}.}
 
 \item{minLength}{Minimum length for an individual transect leg to be
-counted, as a \code{units} length object. Legs shorter than \code{minLength} are
-dropped when measuring the realized length. Defaults to
-\code{units::set_units(100, "m")}.}
+counted, as a \code{units} length object. On-effort legs shorter than \code{minLength} are
+dropped. Defaults to
+\code{units::set_units(0, "m")}.}
 
 \item{tolerance}{Relative tolerance on the total length, passed to
 \code{\link[OSCARS:oscars]{OSCARS::oscars()}} as its objective tolerance \code{fTol}. Defaults to 0.01.}

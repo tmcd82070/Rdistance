@@ -26,9 +26,9 @@
 #' such as [calcLineLength()].
 #'
 #' @param minLength Minimum length for an individual transect leg to be
-#' counted, as a `units` length object. Legs shorter than `minLength` are
-#' dropped when measuring the realized length. Defaults to
-#' `units::set_units(100, "m")`.
+#' counted, as a `units` length object. On-effort legs shorter than `minLength` are
+#' dropped. Defaults to
+#' `units::set_units(0, "m")`.
 #'
 #' @param tolerance Relative tolerance on the total length, passed to
 #' [OSCARS::oscars()] as its objective tolerance `fTol`. Defaults to 0.01.
@@ -78,7 +78,7 @@ findSpacing <- function(sPoly,
                         baseline = NULL,
                         combine = TRUE,
                         target = c("total", "onEffort"),
-                        minLength = units::set_units(100, "m"),
+                        minLength = units::set_units(0, "m"),
                         tolerance = 0.01,
                         nfmax = 50,
                         minSolidity = 0.75,

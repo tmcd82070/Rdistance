@@ -9,6 +9,7 @@ makeLines(
   type = c("rectangular", "zigzag"),
   angle = units::set_units(0, "degrees"),
   spacing,
+  minLength = units::set_units(0, "m"),
   baseline = NULL,
   combine = TRUE,
   R = 1,
@@ -44,6 +45,11 @@ legs. I.e., one complete zig-zag cycle (one side of polygon to the other and bac
 crosses the baseline twice, and the distance between those crossings is \code{spacing}.
 \code{spacing} that produces a specified total transect length can be obtained from
 \code{\link[=findSpacing]{findSpacing()}}.}
+
+\item{minLength}{Minimum length for an individual transect leg to be
+counted, as a \code{units} length object. On-effort legs shorter than \code{minLength} are
+dropped. Defaults to
+\code{units::set_units(0, "m")}.}
 
 \item{baseline}{Optional \code{sf}/\code{sfc} \code{LINESTRING} giving the reference line
 for \code{"zigzag"} transects. Relevant only to \code{"zigzag"} transect.
@@ -139,34 +145,47 @@ the two. Optionally, \code{R} independent random replicates can be returned.
 \details{
 The returned transects distinguish \emph{on-effort} length (the parts of the
 lines inside the polygon) from \emph{total} length (on-effort plus off-effort
-transit). For \code{"rectangular"} transects the total includes the transit legs
+transit). For \code{"rectangular"} transects, total transect length (column
+\code{totalLength} in returned object) includes the transit legs
 joining successive parallel legs. A \code{"zigzag"} route has no connectors because
 legs meet at pivot points on the polygon boundary.  But, \code{"zigzag"}
 total length may not equal on-effort length because some legs may cross
 a polygon concavity that clips out the out-of-polygon segments.
 
-When \code{combine = TRUE} the returned geometry is the route as flown,
-unclipped, so that it
-stays connected.  Across a concave polygon it can leave the polygon, and those
-excursions are counted as off-effort transit. With \code{combine = FALSE} each leg
-is clipped to the polygon, so nothing is drawn outside the polygon and the returned
-geometry is the surveyed line only. Summing the length of the returned
-geometry therefore gives the total length when \code{combine = TRUE} and the
-on-effort length when \code{combine = FALSE}. Both \code{onEffortLength} and
+When \code{combine = TRUE} the returned geometry is the connected route as flown,
+unclipped.  When the polygon contains concavities or holes, the total route
+can leave the polygon, and those
+excursions are counted as off-effort. With \code{combine = FALSE} each leg
+is clipped to the polygon, so no transect falls outside the polygon
+and the returned
+geometry contains the on-effort lines only. Summing the length of the
+returned
+geometries gives total length (on-effort plus off-effort)
+when \code{combine = TRUE} and on-effort length when \code{combine = FALSE}.
+\code{onEffortLength} and
 \code{totalLength} attributes are reported for both \code{combine} options.
 
 When \code{type = "zigzag"} and no \code{baseline} is supplied, the baseline is
 estimated in three steps. First the polygon's centerline is constructed by
-connecting the midpoints of cross sections along the polygon's principal
-axis. Those midpoints wander with bends in the polygon boundaries.  Second,
+connecting midpoints of cross sections along the polygon's principal
+axis. Those midpoints vary with bends in the polygon boundaries (i.e.,
+do not form a straight line).  Second,
 the centerline is straightened by regressing its Y coordinates on its X
 coordinates and keeping only the slope of that regression. Third, the
-resulting direction is translated to pass through the polygon's centroid
-(even when the centroid falls outside the polygon) and drawn well past the
-polygon's bounding box in both directions. The baseline is therefore always
-straight. Strongly bent (i.e., highly concave) polygons are better
+resulting direction is translated to the polygon's centroid
+(even when the centroid falls outside the polygon) and extended well past the
+polygon's bounding box in both directions.  Strongly bent
+(i.e., highly concave) polygons are better
 handled by splitting them with
-\code{\link[=convexPartition]{convexPartition()}} (see \code{minSolidity}).
+\code{\link[=convexPartition]{convexPartition()}} (see \code{minSolidity}) or by providing a custom baseline.
+
+A warning is thrown when a polygon does not contain a realized transect.
+This can happen when multiple polygons are involved and one is small or
+thin relative to the baseline direction. In these cases, the
+transect sequence with a particular random start simply misses
+the polygon.
+
+Polygon holes are respected and considered off-effort.
 }
 \examples{
 # A simple tapered survey polygon (Alaska Albers, meters).
