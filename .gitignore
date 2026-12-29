@@ -50,3 +50,4 @@ NOTES.Rmd
 .Renviron
 .positai
 tests/
+.claude/
